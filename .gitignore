@@ -1,4 +1,4 @@
-src/
+/src/
 frontend/node_modules/
 *.zip
 .env
