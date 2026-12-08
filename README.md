@@ -1,8 +1,10 @@
 Magento + Docker + React E-Commerce Project
+
 A local e-commerce development environment using Magento 2 as the backend, React as the frontend, and Docker Compose to run the application services.
 Project note: This README documents the setup discussed for this project. Confirm service names, credentials, Magento version, and admin URL against your actual docker-compose.yml and .env files before sharing or deploying it.
 
 1. Project Overview
+
 The project combines a Magento store with a React-based storefront.
 - Magento 2: Manages the e-commerce backend, products, prices, catalog and store data.
 - React: Displays the customer-facing storefront.
@@ -13,7 +15,9 @@ The project combines a Magento store with a React-based storefront.
 - OpenSearch: Provides the search engine used by Magento.
 - phpMyAdmin: Provides a browser-based interface for managing the MySQL database.
 - Docker Compose: Defines and manages the services together.
+  
 2. Architecture
+  
                     Customer's Browser
                            |
               +------------+------------+
@@ -35,7 +39,9 @@ The project combines a Magento store with a React-based storefront.
                  phpMyAdmin - Port 8081
                          |
                        MySQL
-3. Services and Ports
+   
+4. Services and Ports
+   
 Service	Purpose	Local URL / Port
 React frontend	Customer storefront	http://localhost:3000
 Magento / Nginx	Magento website and GraphQL endpoint	http://localhost:8080
@@ -47,7 +53,9 @@ OpenSearch	Search service	Internal Docker network
 
 
 The Magento Admin URL uses the custom admin path configured during installation. Use the actual path from your Magento configuration; do not assume that /admin is the correct path.
+
 4. Requirements
+   
 Install the following on the Linux host:
 - Docker Engine or Docker Desktop
 - Docker Compose plugin (docker compose)
@@ -57,7 +65,9 @@ Check installations:
 docker --version
 docker compose version
 git --version
+
 5. Project Structure
+   
 The exact folder structure depends on the files in your repository. A typical structure is:
 magento-docker-react/
 ├── docker-compose.yml
@@ -78,7 +88,9 @@ magento-docker-react/
 │       └── main.jsx
 └── magento/
 Some files or directories may have different names in your actual repository.
-6. Start the Project
+
+7. Start the Project
+   
 Open a terminal in the project directory:
 cd ~/magento-docker-react
 If your project folder has a different name or location, change the path accordingly.
@@ -92,7 +104,9 @@ docker compose up -d
 Check container status:
 docker compose ps
 All required services should show as running or healthy, depending on their health-check configuration.
+
 7. Useful Docker Commands
+   
 Start services:
 docker compose up -d
 Stop services without deleting their data:
@@ -110,7 +124,9 @@ docker compose restart
 Stop and remove containers and the Compose network:
 docker compose down
 Important: Do not use docker compose down -v or volume-pruning commands unless you intentionally want to delete persistent database data. Docker volumes may contain the Magento database.
-8. React and Magento GraphQL Integration
+
+9. React and Magento GraphQL Integration
+    
 The React storefront requests product information from Magento through its GraphQL API.
 
 GraphQL endpoint:
@@ -147,7 +163,9 @@ Product image URLs
 Magento may return image URLs containing localhost. That address refers to the computer making the request, so it may not work when another computer opens the storefront.
 
 For same-Wi-Fi access, make sure the browser receives an image URL that points to the host computer's LAN address or hostname. The Nginx service must also be reachable from the other computer.
+
 9. Access from Another Computer on the Same Wi-Fi
+    
 1. Connect both computers to the same Wi-Fi network.
 2. Find the host computer's LAN IP address:
 hostname -I
@@ -164,6 +182,7 @@ If the pages do not open, check:
 - The host firewall allows the required ports.
 - The Wi-Fi network does not block communication between devices.
 Do not expose phpMyAdmin or development services to the public internet.
+
 10. Magento Admin Login
 Open the custom Magento Admin URL configured for this installation.
 
@@ -172,12 +191,14 @@ Sign in using the Admin username and password created during Magento installatio
 Security: Never put Admin credentials in this README, source code, screenshots shared publicly, or Git commits. Share credentials separately and only with people who are authorized to access the Admin panel.
 
 The Magento Admin login protects the Admin area. It does not automatically require customers to log in to the public storefront.
+
 11. phpMyAdmin
 Open:
 http://localhost:8081
 Log in using the MySQL username and password configured for the project. These values are stored in the local environment configuration, not in this README.
 
 Use phpMyAdmin carefully. Changing or deleting Magento database records directly can damage the store.
+
 12. Troubleshooting
 Containers are not visible
 Check the active Docker context:
@@ -208,7 +229,9 @@ GraphQL does not return products
 Open the GraphQL endpoint:
 http://localhost:8080/graphql
 Check Magento and Nginx logs, and confirm that Magento has products in its catalog.
+
 13. Security and Git
+    
 - Keep .env out of Git.
 - Commit only a safe .env.example containing placeholder values.
 - Do not publish passwords, API keys, Magento Marketplace keys, private SSH keys, or database credentials.
@@ -219,7 +242,9 @@ Check Git status:
 git status
 Before pushing, confirm that secrets are not staged:
 git status --short
+
 14. Demo Checklist
+    
 Before presenting the project:
 - [ ] Docker is running.
 - [ ] The expected containers are running: docker compose ps.
@@ -232,6 +257,9 @@ Before presenting the project:
 - [ ] phpMyAdmin opens if it is part of the demonstration.
 - [ ] Same-Wi-Fi access has been tested if another computer will be used.
 - [ ] No passwords or secret keys are visible in the presentation.
+      
 15. Short Project Explanation for Presentation
+    
 "This project is an e-commerce store built with Magento 2, React, and Docker Compose. Magento manages the backend and product data, while React provides the customer-facing storefront. React fetches product names, SKUs, prices, and images from Magento through the GraphQL API. MySQL stores application data, PHP-FPM runs Magento's PHP code, Nginx serves web requests, OpenSearch supports product search, and phpMyAdmin provides a database management interface. Docker Compose runs and manages the services as containers."
+
 End of README
