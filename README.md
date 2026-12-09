@@ -263,3 +263,217 @@ Before presenting the project:
 "This project is an e-commerce store built with Magento 2, React, and Docker Compose. Magento manages the backend and product data, while React provides the customer-facing storefront. React fetches product names, SKUs, prices, and images from Magento through the GraphQL API. MySQL stores application data, PHP-FPM runs Magento's PHP code, Nginx serves web requests, OpenSearch supports product search, and phpMyAdmin provides a database management interface. Docker Compose runs and manages the services as containers."
 
 End of README
+
+
+
+
+
+
+# Magento Docker React (LEMP Stack)
+
+A containerized LEMP-style stack for Magento with a React frontend, plus a CI/CD pipeline that automatically builds the Docker images and pushes them to Docker Hub with an updated tag on every push. The pipeline runs on a **self-hosted GitHub Actions runner** hosted on an AWS EC2 instance.
+
+## Table of Contents
+
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Services](#services)
+- [Run Locally](#run-locally)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Self-Hosted Runner Setup](#self-hosted-runner-setup)
+- [GitHub Secrets](#github-secrets)
+- [Image Tagging](#image-tagging)
+- [Docker Hub Images](#docker-hub-images)
+- [Troubleshooting](#troubleshooting)
+
+## Architecture
+
+```
+Developer --> git push (main)
+                  |
+                  v
+        GitHub Actions (workflow)
+                  |
+                  v
+   Self-Hosted Runner (AWS EC2, Ubuntu)
+        |-- docker compose build php frontend
+        |-- docker login
+        '-- docker compose push php frontend
+                  |
+                  v
+              Docker Hub
+   muhammadshahzaib34/magento-php:<run_number>
+   muhammadshahzaib34/magento-frontend:<run_number>
+```
+
+## Project Structure
+
+```
+.
+├── .github/
+│   └── workflows/
+│       └── main.yml          # CI/CD workflow
+├── frontend/                 # React frontend (has its own Dockerfile)
+├── nginx/
+│   └── default.conf          # Nginx configuration
+├── src/                      # Magento source code (mounted into containers)
+├── Dockerfile                # PHP-FPM image for Magento
+├── docker-compose.yml        # All services
+└── README.md
+```
+
+## Services
+
+| Service | Image | Port | Description |
+|---|---|---|---|
+| `php` | built from `Dockerfile` | 9000 (internal) | PHP-FPM for Magento |
+| `nginx` | `nginx:1.25` | 8080 | Web server |
+| `db` | `mysql:8.0` | 3306 (internal) | MySQL database |
+| `opensearch` | `opensearchproject/opensearch:2.12.0` | 9200 (internal) | Search engine |
+| `phpmyadmin` | `phpmyadmin:latest` | 8081 | Database UI |
+| `frontend` | built from `./frontend` | 3000 | React frontend |
+
+Only `php` and `frontend` are built by this project, so only these two images are pushed to Docker Hub. The rest are official images.
+
+## Run Locally
+
+**Prerequisites:** Docker and Docker Compose v2.
+
+```bash
+# Clone the repository
+git clone https://github.com/MuhammadShahzaib88/magento-docker-react.git
+cd magento-docker-react
+
+# Build and start all services
+docker compose up -d --build
+
+# Check running containers
+docker compose ps
+```
+
+Access the services:
+
+- Magento (via Nginx): http://localhost:8080
+- phpMyAdmin: http://localhost:8081
+- React frontend: http://localhost:3000
+
+Stop everything:
+
+```bash
+docker compose down
+```
+
+To also remove database and search volumes:
+
+```bash
+docker compose down -v
+```
+
+## CI/CD Pipeline
+
+The workflow is defined in `.github/workflows/main.yml`.
+
+**Triggers**
+
+- Every push to the `main` branch
+- Manually from the Actions tab (`workflow_dispatch`)
+
+**Steps**
+
+1. **Checkout code**: pulls the repository onto the runner.
+2. **Set clean Docker username**: trims spaces/newlines and lowercases the `DOCKER_USER` secret so image names are always valid.
+3. **Check Docker & Docker Compose**: verifies both are installed on the runner.
+4. **Login to Docker Hub**: authenticates using the repository secrets.
+5. **Build Docker images**: `docker compose build php frontend`
+6. **Push Docker images**: `docker compose push php frontend`
+
+The job uses `runs-on: self-hosted`, so it executes on the EC2 instance, not on GitHub's hosted runners.
+
+## Self-Hosted Runner Setup
+
+Done once on the EC2 instance (Ubuntu).
+
+**1. Install Docker and Compose**
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2 docker-buildx
+sudo systemctl enable --now docker
+```
+
+**2. Allow the runner user to use Docker**
+
+```bash
+sudo usermod -aG docker ubuntu
+```
+
+**3. Register the runner**
+
+In GitHub: **Settings -> Actions -> Runners -> New self-hosted runner**, then follow the commands shown (download, `./config.sh ...`).
+
+**4. Run it as a service** (starts on reboot, survives SSH logout)
+
+```bash
+cd ~/actions-runner
+sudo ./svc.sh install ubuntu
+sudo ./svc.sh start
+sudo ./svc.sh status
+```
+
+If you change group membership later, restart the service so it picks up the new group:
+
+```bash
+sudo systemctl restart 'actions.runner.*'
+```
+
+The runner should show as **Idle** under Settings -> Actions -> Runners.
+
+## GitHub Secrets
+
+Add these under **Settings -> Secrets and variables -> Actions -> New repository secret**.
+
+| Secret | Value |
+|---|---|
+| `DOCKER_USER` | Your Docker Hub username (lowercase, no spaces) |
+| `DOCKER_PASS` | A Docker Hub **Access Token** (Read & Write) |
+
+Create the token at: Docker Hub -> Account Settings -> Personal access tokens.
+
+Never commit credentials to the repository.
+
+## Image Tagging
+
+Image names and tags are set in `docker-compose.yml`:
+
+```yaml
+image: ${DOCKER_USER:-local}/magento-php:${BUILD_NUMBER:-latest}
+```
+
+- In CI, `BUILD_NUMBER` is `github.run_number`, which increases with every run (1, 2, 3, ...), so each push produces a new tag.
+- Locally, where these variables are not set, the image is tagged `local/magento-php:latest`.
+
+## Docker Hub Images
+
+```bash
+docker pull muhammadshahzaib34/magento-php:<tag>
+docker pull muhammadshahzaib34/magento-frontend:<tag>
+```
+
+Replace `<tag>` with a workflow run number (for example `4`).
+
+## Troubleshooting
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `docker: command not found` | Docker not installed on the runner | Install Docker (see runner setup) |
+| `permission denied ... docker.sock` | Runner user not in `docker` group, or service not restarted | `sudo usermod -aG docker ubuntu`, then restart the runner service |
+| Job stuck on "Waiting for a runner" | Runner offline or label mismatch | Check Settings -> Actions -> Runners; start the service |
+| `A session for this runner already exists` | Runner started twice (service and `./run.sh`) | Use only the service; stop any manual `./run.sh` |
+| `invalid reference format` | `DOCKER_USER` has a newline, space, or capital letters | Re-save the secret as plain lowercase text |
+| `denied: requested access to the resource is denied` | Wrong username/token, or image not under your namespace | Check `DOCKER_USER` / `DOCKER_PASS` and the image name |
+| Re-run still uses old workflow | Re-run uses the original commit's file | Trigger a new run (push a commit or use Run workflow) |
+| Bake / buildx warning | `docker-buildx` missing | `sudo apt install -y docker-buildx` |
+
+## Author
+
+Muhammad Shahzaib: [GitHub](https://github.com/MuhammadShahzaib88)
