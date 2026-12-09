@@ -11,10 +11,12 @@ jobs:
     runs-on: self-hosted
     env:
       BUILD_NUMBER: ${{ github.run_number }}
-      DOCKER_USER: ${{ secrets.DOCKER_USER }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Set clean Docker username
+        run: echo "DOCKER_USER=$(printf '%s' '${{ secrets.DOCKER_USER }}' | tr -d '[:space:]' | tr 'A-Z' 'a-z')" >> $GITHUB_ENV
 
       - name: Check Docker & Docker Compose
         run: |
