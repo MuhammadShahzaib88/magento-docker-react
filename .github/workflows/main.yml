@@ -11,6 +11,7 @@ jobs:
     runs-on: self-hosted
     env:
       BUILD_NUMBER: ${{ github.run_number }}
+      DOCKER_USER: ${{ secrets.DOCKER_USER }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -27,7 +28,7 @@ jobs:
           password: ${{ secrets.DOCKER_PASS }}
 
       - name: Build Docker images
-        run: docker compose build
+        run: docker compose build php frontend
 
       - name: Push Docker images to Docker Hub
-        run: docker compose push
+        run: docker compose push php frontend
