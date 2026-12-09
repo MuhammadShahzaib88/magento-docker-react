@@ -1,6 +1,7 @@
 services:
   php:
     build: .
+    image: ${DOCKER_USER:-local}/magento-php:${BUILD_NUMBER:-latest}
     container_name: magento_php
     volumes:
       - ./src:/var/www/html
@@ -54,6 +55,7 @@ services:
 
   frontend:
     build: ./frontend
+    image: ${DOCKER_USER:-local}/magento-frontend:${BUILD_NUMBER:-latest}
     container_name: magento_frontend
     ports:
       - "3000:3000"
